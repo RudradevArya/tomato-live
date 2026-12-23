@@ -1,3 +1,4 @@
+import jwt from "@fastify/jwt";
 import swagger from "@fastify/swagger";
 import swaggerUi from "@fastify/swagger-ui";
 import Fastify, { type FastifyInstance } from "fastify";
@@ -7,6 +8,7 @@ import {
   validatorCompiler,
 } from "fastify-type-provider-zod";
 import { Redis } from "ioredis";
+import { registerAuthRoutes } from "./modules/auth/auth.routes.ts";
 import { registerHealthRoutes } from "./modules/health/health.routes.ts";
 import type { Config } from "./shared/config.ts";
 import { connectDb } from "./shared/db/client.ts";
@@ -27,13 +29,20 @@ export async function buildApp(config: Config, options = { logger: true }): Prom
     await db.$client.end();
   });
 
+  await app.register(jwt, { secret: config.JWT_SECRET });
   await app.register(swagger, {
-    openapi: { info: { title: "Tomato Live", version: "0.1.0" } },
+    openapi: {
+      info: { title: "Tomato Live", version: "0.1.0" },
+      components: {
+        securitySchemes: { bearerAuth: { type: "http", scheme: "bearer", bearerFormat: "JWT" } },
+      },
+    },
     transform: jsonSchemaTransform,
   });
   await app.register(swaggerUi, { routePrefix: "/docs" });
 
   registerHealthRoutes(app, db, redis);
+  registerAuthRoutes(app, db);
 
   return app;
 }

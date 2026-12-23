@@ -4,6 +4,7 @@ const configSchema = z.object({
   PORT: z.coerce.number().int().positive().default(3000),
   DATABASE_URL: z.url(),
   REDIS_URL: z.url(),
+  JWT_SECRET: z.string().min(32),
 });
 
 export type Config = z.infer<typeof configSchema>;

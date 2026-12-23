@@ -5,7 +5,11 @@ import { z } from "zod";
 export const ERRORS = {
   BAD_REQUEST: { status: 400, message: "The request could not be read" },
   VALIDATION_FAILED: { status: 400, message: "The request is not valid" },
+  UNAUTHENTICATED: { status: 401, message: "Log in first: the token is missing or not valid" },
+  INVALID_CREDENTIALS: { status: 401, message: "Wrong email or password" },
+  FORBIDDEN: { status: 403, message: "You are not allowed to do this" },
   NOT_FOUND: { status: 404, message: "Not found" },
+  EMAIL_TAKEN: { status: 409, message: "This email is already registered" },
   INTERNAL: { status: 500, message: "Something went wrong" },
 } as const;
 
@@ -14,6 +18,9 @@ export type ErrorCode = keyof typeof ERRORS;
 export const errorBodySchema = z.object({
   error: z.object({ code: z.string(), message: z.string() }),
 });
+
+/** Add to a route's responses so its errors show up in the docs. */
+export const errorResponses = { "4xx": errorBodySchema };
 
 export class AppError extends Error {
   readonly code: ErrorCode;
