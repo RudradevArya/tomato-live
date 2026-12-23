@@ -9,7 +9,9 @@ import {
 } from "fastify-type-provider-zod";
 import { Redis } from "ioredis";
 import { registerAuthRoutes } from "./modules/auth/auth.routes.ts";
+import { registerEvalRoutes } from "./modules/eval/eval.routes.ts";
 import { registerHealthRoutes } from "./modules/health/health.routes.ts";
+import { registerRiderRoutes } from "./modules/riders/riders.routes.ts";
 import type { Config } from "./shared/config.ts";
 import { connectDb } from "./shared/db/client.ts";
 import { registerErrorHandling } from "./shared/errors.ts";
@@ -43,6 +45,8 @@ export async function buildApp(config: Config, options = { logger: true }): Prom
 
   registerHealthRoutes(app, db, redis);
   registerAuthRoutes(app, db);
+  registerRiderRoutes(app);
+  if (config.EVAL_MODE) registerEvalRoutes(app, db);
 
   return app;
 }

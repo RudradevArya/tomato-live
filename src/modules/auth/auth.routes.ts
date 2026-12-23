@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
-import { signToken } from "../../shared/auth.ts";
+import { needsToken, requireRole, signToken } from "../../shared/auth.ts";
 import type { Db } from "../../shared/db/client.ts";
 import { errorResponses } from "../../shared/errors.ts";
 import { locationSchema } from "../../shared/location.ts";
@@ -25,6 +25,7 @@ const registerSchema = loginSchema
   });
 
 const sessionSchema = z.object({ id: z.string(), role: z.enum(ROLES), token: z.string() });
+const meSchema = z.object({ id: z.string(), role: z.enum(ROLES) });
 
 export function registerAuthRoutes(app: FastifyInstance, db: Db): void {
   const routes = app.withTypeProvider<ZodTypeProvider>();
@@ -59,5 +60,19 @@ export function registerAuthRoutes(app: FastifyInstance, db: Db): void {
       const user = await logIn(db, request.body);
       return { ...user, token: signToken(app, user) };
     },
+  );
+
+  routes.get(
+    "/api/me",
+    {
+      preHandler: requireRole(...ROLES),
+      schema: {
+        tags: ["auth"],
+        summary: "Show who the current token belongs to",
+        security: needsToken,
+        response: { 200: meSchema, ...errorResponses },
+      },
+    },
+    async (request) => ({ id: request.user.sub, role: request.user.role }),
   );
 }
