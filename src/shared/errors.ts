@@ -10,6 +10,8 @@ export const ERRORS = {
   FORBIDDEN: { status: 403, message: "You are not allowed to do this" },
   NOT_FOUND: { status: 404, message: "Not found" },
   EMAIL_TAKEN: { status: 409, message: "This email is already registered" },
+  IDEMPOTENCY_CONFLICT: { status: 409, message: "This Idempotency-Key was already used with a different order" },
+  ILLEGAL_TRANSITION: { status: 409, message: "The order cannot move to that status" },
   INTERNAL: { status: 500, message: "Something went wrong" },
 } as const;
 
