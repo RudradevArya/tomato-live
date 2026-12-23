@@ -5,6 +5,10 @@ const configSchema = z.object({
   DATABASE_URL: z.url(),
   REDIS_URL: z.url(),
   JWT_SECRET: z.string().min(32),
+  EVAL_MODE: z
+    .string()
+    .default("false")
+    .transform((value) => value === "true"),
 });
 
 export type Config = z.infer<typeof configSchema>;

@@ -13,6 +13,10 @@ docker compose up -d --build --wait
 - API docs: http://localhost:3000/docs
 - Health check: http://localhost:3000/health
 
+In `/docs`, click **Authorize** and paste a token to call protected routes.
+
+Create test users with `POST /api/eval/actors`. That route is on only when `EVAL_MODE=true`.
+
 Stop it with `docker compose down`.
 
 ## Work on it
