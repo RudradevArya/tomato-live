@@ -1,19 +1,12 @@
-import { afterEach, expect, test } from "vitest";
 import type { FastifyInstance } from "fastify";
-import { buildApp } from "../src/app.ts";
-import { loadConfig } from "../src/shared/config.ts";
-
-const config = loadConfig({
-  DATABASE_URL: "postgres://tomato:tomato@localhost:5432/tomato",
-  REDIS_URL: "redis://localhost:6379",
-  ...process.env,
-});
+import { afterEach, expect, test } from "vitest";
+import { buildTestApp } from "./helpers.ts";
 
 let app: FastifyInstance;
 afterEach(() => app.close());
 
 test("reports both databases as up", async () => {
-  app = await buildApp(config, { logger: false });
+  app = await buildTestApp();
   const response = await app.inject("/health");
 
   expect(response.statusCode).toBe(200);
@@ -21,8 +14,7 @@ test("reports both databases as up", async () => {
 });
 
 test("returns 503 when Postgres is unreachable", async () => {
-  const unreachable = { ...config, DATABASE_URL: "postgres://tomato:tomato@localhost:1/tomato" };
-  app = await buildApp(unreachable, { logger: false });
+  app = await buildTestApp({ DATABASE_URL: "postgres://tomato:tomato@localhost:1/tomato" });
   const response = await app.inject("/health");
 
   expect(response.statusCode).toBe(503);
@@ -30,7 +22,7 @@ test("returns 503 when Postgres is unreachable", async () => {
 });
 
 test("lists the health route in the API docs", async () => {
-  app = await buildApp(config, { logger: false });
+  app = await buildTestApp();
   const response = await app.inject("/docs/json");
 
   expect(response.json().paths).toHaveProperty("/health");

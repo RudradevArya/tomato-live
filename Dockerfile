@@ -4,6 +4,7 @@ RUN npm install --global pnpm@12
 
 COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --prod --frozen-lockfile
+COPY drizzle ./drizzle
 COPY src ./src
 
 USER node

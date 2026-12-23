@@ -13,8 +13,10 @@
     "typecheck": "tsc"
   },
   "dependencies": {
+    "@fastify/jwt": "^10.2.10",
     "@fastify/swagger": "^9.10.0",
     "@fastify/swagger-ui": "^6.1.5",
+    "drizzle-orm": "^0.45.4",
     "fastify": "^5.12.10",
     "fastify-type-provider-zod": "^7.0.0",
     "ioredis": "^6.2.0",
@@ -25,6 +27,7 @@
   "devDependencies": {
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
+    "drizzle-kit": "^0.31.11",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   }
