@@ -44,7 +44,7 @@ export async function buildApp(config: Config, options = { logger: true }): Prom
 
   const db = connectDb(config.DATABASE_URL);
   const redis = new Redis(config.REDIS_URL, { maxRetriesPerRequest: 1 });
-  const dispatch = startDispatch(db, redis, config.REDIS_URL);
+  const dispatch = await startDispatch(db, redis, config.REDIS_URL);
   db.$client.on("error", (error) => app.log.error(error));
   redis.on("error", (error) => app.log.error(error));
   app.addHook("onClose", async () => {

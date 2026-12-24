@@ -11,19 +11,27 @@ export type DispatchQueue = {
   close: () => Promise<void>;
 };
 
-export function startDispatch(db: Db, redis: Redis, redisUrl: string): DispatchQueue {
+export async function startDispatch(db: Db, redis: Redis, redisUrl: string): Promise<DispatchQueue> {
   // BullMQ needs its own connections, separate from the app's Redis client.
   const queueConnection = new RedisClient(redisUrl, { maxRetriesPerRequest: null });
   const workerConnection = new RedisClient(redisUrl, { maxRetriesPerRequest: null });
   const queue = new Queue(QUEUE_NAME, { connection: queueConnection });
+  // Drop leftover jobs from a previous process. READY orders are queued again below.
+  await queue.obliterate({ force: true });
 
   const dispatch: DispatchQueue = {
     async enqueue(orderId, delayMs = 0) {
       await ready;
+      const existing = await queue.getJob(orderId);
+      if (existing) {
+        const state = await existing.getState();
+        if (state === "delayed" || state === "waiting" || state === "active") return;
+        await existing.remove();
+      }
       await queue.add(
         "offer",
         { orderId },
-        { delay: delayMs, removeOnComplete: true, removeOnFail: 50 },
+        { jobId: orderId, delay: delayMs, removeOnComplete: true, removeOnFail: 50 },
       );
     },
     async close() {
