@@ -5,6 +5,7 @@ const configSchema = z.object({
   DATABASE_URL: z.url(),
   REDIS_URL: z.url(),
   JWT_SECRET: z.string().min(32),
+  WEBHOOK_SECRET: z.string().min(1),
   EVAL_MODE: z
     .string()
     .default("false")

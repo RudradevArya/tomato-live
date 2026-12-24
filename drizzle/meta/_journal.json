@@ -15,6 +15,13 @@
       "when": 1798049004880,
       "tag": "0001_orders",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798117582166,
+      "tag": "0002_payments",
+      "breakpoints": true
     }
   ]
 }

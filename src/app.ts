@@ -12,16 +12,33 @@ import { registerAuthRoutes } from "./modules/auth/auth.routes.ts";
 import { registerEvalRoutes } from "./modules/eval/eval.routes.ts";
 import { registerHealthRoutes } from "./modules/health/health.routes.ts";
 import { registerOrderRoutes } from "./modules/orders/orders.routes.ts";
+import { registerPaymentRoutes } from "./modules/payments/payments.routes.ts";
 import { registerRiderRoutes } from "./modules/riders/riders.routes.ts";
 import type { Config } from "./shared/config.ts";
 import { connectDb } from "./shared/db/client.ts";
 import { registerErrorHandling } from "./shared/errors.ts";
+
+declare module "fastify" {
+  interface FastifyRequest {
+    rawBody?: string;
+  }
+}
 
 export async function buildApp(config: Config, options = { logger: true }): Promise<FastifyInstance> {
   const app = Fastify({ logger: options.logger });
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
   registerErrorHandling(app);
+
+  // Keep the raw bytes so the payment signature can be checked exactly.
+  app.addContentTypeParser("application/json", { parseAs: "string" }, (request, body, done) => {
+    request.rawBody = body as string;
+    try {
+      done(null, body === "" ? null : JSON.parse(body as string));
+    } catch (error) {
+      done(error as Error);
+    }
+  });
 
   const db = connectDb(config.DATABASE_URL);
   const redis = new Redis(config.REDIS_URL, { maxRetriesPerRequest: 1 });
@@ -47,6 +64,7 @@ export async function buildApp(config: Config, options = { logger: true }): Prom
   registerHealthRoutes(app, db, redis);
   registerAuthRoutes(app, db);
   registerOrderRoutes(app, db);
+  registerPaymentRoutes(app, db, config.WEBHOOK_SECRET);
   registerRiderRoutes(app);
   if (config.EVAL_MODE) registerEvalRoutes(app, db);
 

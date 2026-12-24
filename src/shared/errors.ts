@@ -12,6 +12,9 @@ export const ERRORS = {
   EMAIL_TAKEN: { status: 409, message: "This email is already registered" },
   IDEMPOTENCY_CONFLICT: { status: 409, message: "This Idempotency-Key was already used with a different order" },
   ILLEGAL_TRANSITION: { status: 409, message: "The order cannot move to that status" },
+  INVALID_SIGNATURE: { status: 401, message: "The payment signature is missing or not valid" },
+  AMOUNT_MISMATCH: { status: 409, message: "The paid amount does not match the order total" },
+  PAYMENT_REQUIRED: { status: 409, message: "The order cannot be accepted until it is paid" },
   INTERNAL: { status: 500, message: "Something went wrong" },
 } as const;
 

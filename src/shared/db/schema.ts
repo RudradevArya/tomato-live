@@ -59,6 +59,16 @@ export const orders = pgTable(
     pickedUpAt: timestamp("picked_up_at", { withTimezone: true }),
     deliveredAt: timestamp("delivered_at", { withTimezone: true }),
     cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+    paidAt: timestamp("paid_at", { withTimezone: true }),
   },
   (table) => [unique("orders_customer_idempotency").on(table.customerId, table.idempotencyKey)],
 );
+
+export const paymentEvents = pgTable("payment_events", {
+  id: text().primaryKey(),
+  orderId: uuid("order_id")
+    .notNull()
+    .references(() => orders.id),
+  amountPaise: integer("amount_paise").notNull(),
+  receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
+});
