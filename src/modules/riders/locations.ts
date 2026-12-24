@@ -18,6 +18,12 @@ export async function saveRiderLocation(
     .exec();
 }
 
+export async function getRiderLocation(redis: Redis, riderId: string): Promise<Location | null> {
+  const [position] = await redis.geopos(GEO_KEY, riderId);
+  if (!position) return null;
+  return { lng: Number(position[0]), lat: Number(position[1]) };
+}
+
 export async function findNearbyRiders(
   redis: Redis,
   near: Location,
