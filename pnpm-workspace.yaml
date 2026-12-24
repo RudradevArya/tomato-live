@@ -1,3 +1,5 @@
 # drizzle-kit works without esbuild's install script, so it stays blocked.
 allowBuilds:
   esbuild: false
+  # BullMQ works with the JavaScript fallback if this native build stays off.
+  msgpackr-extract: false
