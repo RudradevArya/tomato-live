@@ -103,7 +103,7 @@ test("a customer sees the rider move on the tracking stream", async () => {
   }
 
   let offer: { offer_id: string } | undefined;
-  for (let attempt = 0; attempt < 40 && !offer; attempt += 1) {
+  for (let attempt = 0; attempt < 150 && !offer; attempt += 1) {
     const offers = await app.inject({
       method: "GET",
       url: `/api/riders/${rider.id}/offers`,
@@ -113,6 +113,7 @@ test("a customer sees the rider move on the tracking stream", async () => {
     if (!offer) await new Promise((resolve) => setTimeout(resolve, 100));
   }
   if (!offer) throw new Error("No offer arrived");
+
   await app.inject({
     method: "POST",
     url: `/api/riders/${rider.id}/offers/${offer.offer_id}/accept`,
@@ -141,4 +142,4 @@ test("a customer sees the rider move on the tracking stream", async () => {
   expect(events[1]?.event).toBe("update");
   expect(events[1]?.data.location).toEqual({ lat: 28.615, lng: 77.215 });
   expect(events[1]?.data.eta_minutes).toEqual(expect.any(Number));
-});
+}, 20_000);

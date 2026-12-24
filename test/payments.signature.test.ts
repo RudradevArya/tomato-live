@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { signWebhook, verifyWebhookSignature } from "../src/modules/payments/payments.signature.ts";
 
-const secret = "whsec_aiopen_r2_test";
+const secret = "test-webhook-secret";
 const body = '{"id":"evt_1","type":"payment.succeeded"}';
 const now = 1_800_000_000;
 
