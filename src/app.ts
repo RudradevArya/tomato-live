@@ -65,8 +65,8 @@ export async function buildApp(config: Config, options = { logger: true }): Prom
   registerAuthRoutes(app, db);
   registerOrderRoutes(app, db);
   registerPaymentRoutes(app, db, config.WEBHOOK_SECRET);
-  registerRiderRoutes(app);
-  if (config.EVAL_MODE) registerEvalRoutes(app, db);
+  registerRiderRoutes(app, redis);
+  if (config.EVAL_MODE) registerEvalRoutes(app, db, redis);
 
   return app;
 }
