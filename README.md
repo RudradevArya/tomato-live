@@ -7,8 +7,11 @@ Backend for food delivery: orders, rider dispatch and live tracking.
 You need Docker.
 
 ```sh
+cp .env.example .env
 docker compose up -d --build --wait
 ```
+
+Put your own `JWT_SECRET` and `WEBHOOK_SECRET` in `.env`. They are not stored in the repo.
 
 - API docs: http://localhost:3000/docs
 - Health check: http://localhost:3000/health
