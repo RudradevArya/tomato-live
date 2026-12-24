@@ -22,6 +22,8 @@ Create test users with `POST /api/eval/actors`. That route is on only when `EVAL
 
 Place an order with `POST /api/orders` and an `Idempotency-Key` header. The restaurant can accept it only after `POST /api/payments/webhook` marks it paid.
 
+Riders send `POST /api/riders/:id/location` with `{ "lat", "lng" }`. A rider with no ping for 60 seconds is treated as offline.
+
 Stop it with `docker compose down`.
 
 ## Work on it

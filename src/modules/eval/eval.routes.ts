@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
+import type { Redis } from "ioredis";
 import type { Db } from "../../shared/db/client.ts";
 import { errorResponses } from "../../shared/errors.ts";
 import { locationSchema } from "../../shared/location.ts";
@@ -22,7 +23,7 @@ const actorsResponse = z.object({
   customers: z.array(z.object({ id: z.string(), token: z.string() })),
 });
 
-export function registerEvalRoutes(app: FastifyInstance, db: Db): void {
+export function registerEvalRoutes(app: FastifyInstance, db: Db, redis: Redis): void {
   app.withTypeProvider<ZodTypeProvider>().post(
     "/api/eval/actors",
     {
@@ -33,6 +34,6 @@ export function registerEvalRoutes(app: FastifyInstance, db: Db): void {
         response: { 200: actorsResponse, ...errorResponses },
       },
     },
-    async (request) => createEvalActors(app, db, request.body),
+    async (request) => createEvalActors(app, db, redis, request.body),
   );
 }
