@@ -26,6 +26,8 @@ Riders send `POST /api/riders/:id/location` with `{ "lat", "lng" }`. A rider wit
 
 When an order becomes `READY`, a background job offers it to the nearest free rider. The rider reads `GET /api/riders/:id/offers` and accepts with `POST /api/riders/:id/offers/:offerId/accept`. If the rider does not accept within 30 seconds, the offer moves to the next rider.
 
+The customer watches `GET /api/orders/:id/track`. It streams the status, rider location, and ETA.
+
 Stop it with `docker compose down`.
 
 ## Work on it
