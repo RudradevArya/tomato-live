@@ -101,6 +101,7 @@ export async function changeOrderStatus(db: Db, actor: Actor, orderId: string, s
     if (!order) throw new AppError("NOT_FOUND");
     if (!canAct(actor, order, status)) throw new AppError("FORBIDDEN");
     if (!canTransition(order.status, status)) throw new AppError("ILLEGAL_TRANSITION");
+    if (status === "ACCEPTED" && !order.paid) throw new AppError("PAYMENT_REQUIRED");
     if ((status === "PICKED_UP" || status === "DELIVERED") && !order.riderId) {
       throw new AppError("ILLEGAL_TRANSITION", "This order has no rider yet");
     }

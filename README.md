@@ -17,7 +17,7 @@ In `/docs`, click **Authorize** and paste a token to call protected routes.
 
 Create test users with `POST /api/eval/actors`. That route is on only when `EVAL_MODE=true`.
 
-Place an order with `POST /api/orders` and an `Idempotency-Key` header. Move it with `POST /api/orders/:id/status` and a body like `{"status":"ACCEPTED"}`. Payment is not required yet.
+Place an order with `POST /api/orders` and an `Idempotency-Key` header. The restaurant can accept it only after `POST /api/payments/webhook` marks it paid.
 
 Stop it with `docker compose down`.
 
