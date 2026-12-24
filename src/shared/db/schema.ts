@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   boolean,
   doublePrecision,
@@ -8,6 +9,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { ORDER_STATUSES } from "../../modules/orders/orders.rules.ts";
@@ -62,6 +64,30 @@ export const orders = pgTable(
     paidAt: timestamp("paid_at", { withTimezone: true }),
   },
   (table) => [unique("orders_customer_idempotency").on(table.customerId, table.idempotencyKey)],
+);
+
+export const OFFER_STATUSES = ["PENDING", "ACCEPTED", "EXPIRED", "WITHDRAWN"] as const;
+export const offerStatusEnum = pgEnum("offer_status", OFFER_STATUSES);
+
+export const offers = pgTable(
+  "offers",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    orderId: uuid("order_id")
+      .notNull()
+      .references(() => orders.id),
+    riderId: uuid("rider_id")
+      .notNull()
+      .references(() => users.id),
+    status: offerStatusEnum().notNull().default("PENDING"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("offers_one_pending_per_order")
+      .on(table.orderId)
+      .where(sql`${table.status} = 'PENDING'`),
+  ],
 );
 
 export const paymentEvents = pgTable("payment_events", {
