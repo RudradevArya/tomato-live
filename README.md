@@ -24,6 +24,8 @@ Place an order with `POST /api/orders` and an `Idempotency-Key` header. The rest
 
 Riders send `POST /api/riders/:id/location` with `{ "lat", "lng" }`. A rider with no ping for 60 seconds is treated as offline.
 
+When an order becomes `READY`, a background job offers it to the nearest free rider. The rider reads `GET /api/riders/:id/offers` and accepts with `POST /api/riders/:id/offers/:offerId/accept`.
+
 Stop it with `docker compose down`.
 
 ## Work on it
