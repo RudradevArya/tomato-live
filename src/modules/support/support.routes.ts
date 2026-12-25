@@ -7,7 +7,7 @@ import type { Config } from "../../shared/config.ts";
 import type { Db } from "../../shared/db/client.ts";
 import { errorResponses } from "../../shared/errors.ts";
 import { DELAY_REASONS } from "./delay.ts";
-import { askModel, enforceAskLimit, loadOrderFacts, templateAnswer } from "./support.service.ts";
+import { askModel, emptyFacts, enforceAskLimit, loadOrderFacts, templateAnswer } from "./support.service.ts";
 
 const askSchema = z.object({
   question: z.string().min(1).max(300),
@@ -36,13 +36,20 @@ export function registerSupportRoutes(app: FastifyInstance, db: Db, redis: Redis
     },
     async (request) => {
       await enforceAskLimit(redis, request.user.sub, config.SUPPORT_ASKS_PER_HOUR);
-      const facts = await loadOrderFacts(
-        db,
-        redis,
-        { id: request.user.sub, role: request.user.role },
+      const actor = { id: request.user.sub, role: request.user.role };
+      const facts = await loadOrderFacts(db, redis, actor, request.body.order_id);
+      const modelled = await askModel(
+        config,
+        request.body.question,
+        async (orderId) => {
+          try {
+            return await loadOrderFacts(db, redis, actor, orderId ?? request.body.order_id);
+          } catch {
+            return emptyFacts(orderId ?? request.body.order_id ?? null);
+          }
+        },
         request.body.order_id,
-      );
-      const modelled = await askModel(config, request.body.question, facts).catch(() => null);
+      ).catch(() => null);
       return {
         answer: modelled ?? templateAnswer(facts),
         order_id: facts.order_id,

@@ -114,7 +114,7 @@ Rider location is not a Postgres column. Eval riders and live pings write Redis 
 
 ## Support
 
-`POST /api/support/ask` loads the live order, ETA, and a delay reason, then answers. If `LLM_API_KEY` is set, the model sees only that facts JSON, with a small token cap. If the key is empty or the model fails, a template answer is used. A customer can ask only about their own order.
+`POST /api/support/ask` loads the live order, ETA, and a delay reason, then answers. If `LLM_API_KEY` is set, the model must call `get_order`. That tool returns only the caller's order facts, with a small token cap. If the key is empty or the model fails, a template answer is used. A customer can ask only about their own order. The response `status` always comes from the database.
 
 Delay reasons: `PAYMENT_PENDING`, `RESTAURANT_PREP_DELAY`, `NO_RIDER_AVAILABLE`, `DELIVERY_IN_TRANSIT_DELAY`, `ON_TIME`.
 
