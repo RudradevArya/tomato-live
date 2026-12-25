@@ -48,9 +48,9 @@ test("nobody can register as an admin", async () => {
   expect(response.json().error.code).toBe("VALIDATION_FAILED");
 });
 
-test("a restaurant must say where it is", async () => {
+test("a restaurant can register without a location", async () => {
   const response = await post("/api/auth/register", { email: "cafe@test.dev", password, role: "restaurant" });
 
-  expect(response.statusCode).toBe(400);
-  expect(response.json().error.message).toContain("location");
+  expect(response.statusCode).toBe(201);
+  expect(response.json().role).toBe("restaurant");
 });

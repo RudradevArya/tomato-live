@@ -19,10 +19,7 @@ const registerSchema = loginSchema
     role: z.enum(ROLES).exclude(["admin"]),
     location: locationSchema.optional(),
   })
-  .refine((body) => body.role !== "restaurant" || body.location, {
-    path: ["location"],
-    message: "A restaurant needs a location",
-  });
+;
 
 const sessionSchema = z.object({ id: z.string(), role: z.enum(ROLES), token: z.string() });
 const meSchema = z.object({ id: z.string(), role: z.enum(ROLES) });

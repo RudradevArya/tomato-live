@@ -34,6 +34,17 @@ test("creates the requested actors with working tokens", async () => {
   expect(me.json()).toEqual({ id: actors.riders[0].id, role: "rider" });
 });
 
+test("rider capacity defaults to 2 when it is omitted", async () => {
+  const created = await app.inject({
+    method: "POST",
+    url: "/api/eval/actors",
+    payload: { riders: 1, restaurants: 0, customers: 0, near: { lat: 12.97, lng: 77.59 } },
+  });
+
+  expect(created.statusCode).toBe(200);
+  expect(created.json().riders[0].capacity).toBe(2);
+});
+
 test("the test actors route is hidden when eval mode is off", async () => {
   const closed = await buildTestApp({ EVAL_MODE: false });
   const response = await closed.inject({ method: "POST", url: "/api/eval/actors", payload: body });
