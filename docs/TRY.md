@@ -136,7 +136,7 @@ curl -N -H "Authorization: Bearer CUSTOMER_TOKEN" \
 4. Ask about a made-up order id such as `11111111-1111-4111-8111-111111111111`. The answer should say it does not have that order, and `status` should be `null`.
 5. Another customer asking about the first customer's order should get `NOT_FOUND`.
 
-If `LLM_API_KEY` is empty, the answer comes from the order data only. To use a model, put `LLM_API_KEY` in `.env`, keep `LLM_BASE_URL=https://api.openai.com/v1` and `LLM_MODEL=gpt-4o-mini`, then run `docker compose up -d --force-recreate app`. Ask the same question again. The `answer` field should still match the live `status` and ETA.
+If `LLM_API_KEY` is empty, the answer comes from the order data only. To use a model, put `LLM_API_KEY` in `.env`, keep `LLM_BASE_URL=https://api.openai.com/v1` and `LLM_MODEL=gpt-4o-mini`, then run `docker compose up -d --force-recreate app`. Ask the same question again. The model calls `get_order` first. The `answer` field should still match the live `status` and ETA.
 
 ## Bonus
 

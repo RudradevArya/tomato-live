@@ -68,7 +68,7 @@ export async function loadOrderFacts(
   };
 }
 
-function emptyFacts(orderId: string | null): OrderFacts {
+export function emptyFacts(orderId: string | null): OrderFacts {
   return {
     found: false,
     order_id: orderId,
@@ -95,13 +95,45 @@ export function templateAnswer(facts: OrderFacts): string {
   return `Order ${facts.order_id} is ${facts.status}. ${eta}`;
 }
 
-export async function askModel(
-  config: { LLM_API_KEY: string; LLM_BASE_URL: string; LLM_MODEL: string; LLM_MAX_TOKENS: number },
-  question: string,
-  facts: OrderFacts,
-): Promise<string | null> {
-  if (!config.LLM_API_KEY) return null;
+type ModelConfig = {
+  LLM_API_KEY: string;
+  LLM_BASE_URL: string;
+  LLM_MODEL: string;
+  LLM_MAX_TOKENS: number;
+};
 
+type ToolCall = {
+  id: string;
+  type?: string;
+  function: { name: string; arguments: string };
+};
+
+type ChatMessage = {
+  content?: string | null;
+  tool_calls?: ToolCall[];
+};
+
+const GET_ORDER_TOOL = {
+  type: "function",
+  function: {
+    name: "get_order",
+    description: "Load the live order for this customer. Call this before answering.",
+    parameters: {
+      type: "object",
+      properties: {
+        order_id: { type: "string", description: "Order id, if the customer gave one." },
+      },
+    },
+  },
+};
+
+const SYSTEM_PROMPT =
+  "Call get_order before answering. Answer only from that tool result. If a field is null or found is false, say you do not know or do not have that order. Never invent a status, rider, or ETA. Keep the answer under 40 words.";
+
+async function chat(
+  config: ModelConfig,
+  body: Record<string, unknown>,
+): Promise<ChatMessage | null> {
   const response = await fetch(`${config.LLM_BASE_URL.replace(/\/$/, "")}/chat/completions`, {
     method: "POST",
     headers: {
@@ -112,19 +144,58 @@ export async function askModel(
       model: config.LLM_MODEL,
       max_tokens: config.LLM_MAX_TOKENS,
       temperature: 0,
-      messages: [
-        {
-          role: "system",
-          content:
-            "Answer only from the order facts JSON. If a field is null or found is false, say you do not know or do not have that order. Never invent a status, rider, or ETA. Keep the answer under 40 words.",
-        },
-        { role: "user", content: `${question}\n\nOrder facts:\n${JSON.stringify(facts)}` },
-      ],
+      ...body,
     }),
   });
   if (!response.ok) return null;
-  const body = (await response.json()) as { choices?: { message?: { content?: string } }[] };
-  const text = body.choices?.[0]?.message?.content?.trim();
+  const payload = (await response.json()) as { choices?: { message?: ChatMessage }[] };
+  return payload.choices?.[0]?.message ?? null;
+}
+
+function orderIdFromTool(call: ToolCall, fallback?: string): string | undefined {
+  try {
+    const args = JSON.parse(call.function.arguments || "{}") as { order_id?: string };
+    return args.order_id || fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export async function askModel(
+  config: ModelConfig,
+  question: string,
+  loadFacts: (orderId?: string) => Promise<OrderFacts>,
+  requestedOrderId?: string,
+): Promise<string | null> {
+  if (!config.LLM_API_KEY) return null;
+
+  const first = await chat(config, {
+    tools: [GET_ORDER_TOOL],
+    tool_choice: { type: "function", function: { name: "get_order" } },
+    messages: [
+      { role: "system", content: SYSTEM_PROMPT },
+      {
+        role: "user",
+        content: requestedOrderId ? `${question}\n\norder_id: ${requestedOrderId}` : question,
+      },
+    ],
+  });
+  const toolCall = first?.tool_calls?.find((call) => call.function.name === "get_order");
+  if (!toolCall) return null;
+
+  const facts = await loadFacts(orderIdFromTool(toolCall, requestedOrderId));
+  const second = await chat(config, {
+    messages: [
+      { role: "system", content: SYSTEM_PROMPT },
+      {
+        role: "user",
+        content: requestedOrderId ? `${question}\n\norder_id: ${requestedOrderId}` : question,
+      },
+      { role: "assistant", content: null, tool_calls: first?.tool_calls },
+      { role: "tool", tool_call_id: toolCall.id, content: JSON.stringify(facts) },
+    ],
+  });
+  const text = second?.content?.trim();
   return text || null;
 }
 
