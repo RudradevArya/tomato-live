@@ -151,6 +151,9 @@ If `LLM_API_KEY` is empty, the answer comes from the order data only. To use a m
 3. The JSON at the end should show `delivered` equal to `orders`, `double_assignments` 0, and `capacity_overflows` 0.
 4. For a short run: `SIM_RIDERS=8 SIM_ORDERS=16 SIM_SECONDS=30 pnpm simulate`
 
-## Later
+## Deploy
 
-Deployment is not in this walkthrough yet.
+1. Follow [docs/DEPLOY.md](DEPLOY.md).
+2. Open `https://tomato.xrudra.dev/health`. Both databases should say `up`.
+3. Open `https://tomato.xrudra.dev/docs` and place one paid order through to `READY`.
+4. Against the live URL: `SIM_BASE=https://tomato.xrudra.dev SIM_RIDERS=8 SIM_ORDERS=16 SIM_SECONDS=30 pnpm simulate`
