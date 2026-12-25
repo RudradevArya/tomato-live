@@ -18,6 +18,7 @@ export const ERRORS = {
   OFFER_EXPIRED: { status: 409, message: "This offer has expired" },
   OFFER_TAKEN: { status: 409, message: "This offer is no longer available" },
   RIDER_FULL: { status: 409, message: "This rider is already at capacity" },
+  RATE_LIMITED: { status: 429, message: "Too many support questions. Try again later" },
   INTERNAL: { status: 500, message: "Something went wrong" },
 } as const;
 

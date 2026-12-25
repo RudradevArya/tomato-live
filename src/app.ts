@@ -15,6 +15,7 @@ import { registerHealthRoutes } from "./modules/health/health.routes.ts";
 import { registerOrderRoutes } from "./modules/orders/orders.routes.ts";
 import { registerPaymentRoutes } from "./modules/payments/payments.routes.ts";
 import { registerRiderRoutes } from "./modules/riders/riders.routes.ts";
+import { registerSupportRoutes } from "./modules/support/support.routes.ts";
 import { registerTrackingRoutes } from "./modules/tracking/tracking.routes.ts";
 import type { Config } from "./shared/config.ts";
 import { connectDb } from "./shared/db/client.ts";
@@ -69,8 +70,9 @@ export async function buildApp(config: Config, options = { logger: true }): Prom
   registerAuthRoutes(app, db);
   registerOrderRoutes(app, db, dispatch, redis);
   registerPaymentRoutes(app, db, config.WEBHOOK_SECRET);
-  registerRiderRoutes(app, db, redis);
+  registerRiderRoutes(app, db, redis, dispatch);
   registerTrackingRoutes(app, db, redis, config.REDIS_URL);
+  registerSupportRoutes(app, db, redis, config);
   if (config.EVAL_MODE) registerEvalRoutes(app, db, redis);
 
   return app;

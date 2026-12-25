@@ -12,6 +12,7 @@ export const testConfig = loadConfig({
   JWT_SECRET: "test-secret-that-is-long-enough-for-tests",
   EVAL_MODE: "true",
   WEBHOOK_SECRET: "test-webhook-secret",
+  LLM_API_KEY: "",
 });
 
 export function buildTestApp(overrides: Partial<Config> = {}) {
