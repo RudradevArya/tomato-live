@@ -125,7 +125,18 @@ curl -N -H "Authorization: Bearer CUSTOMER_TOKEN" \
 
 ## 3b. AI support
 
-This section is filled in after support is built.
+1. Place an order as the customer. Copy the order id.
+2. Authorize as that customer. Call `POST /api/support/ask` with:
+
+```json
+{"question":"Where is my order?","order_id":"<order id>"}
+```
+
+3. `status` should match `GET /api/orders/{order id}`. For a new unpaid order, `delay_reason` should be `PAYMENT_PENDING`.
+4. Ask about a made-up order id such as `11111111-1111-4111-8111-111111111111`. The answer should say it does not have that order, and `status` should be `null`.
+5. Another customer asking about the first customer's order should get `NOT_FOUND`.
+
+If `LLM_API_KEY` is empty, the answer comes from the order data only. To use a model, set `LLM_API_KEY`, and optionally `LLM_BASE_URL` and `LLM_MODEL`, in `.env`.
 
 ## Later
 

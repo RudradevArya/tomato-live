@@ -10,6 +10,12 @@ const configSchema = z.object({
     .string()
     .default("false")
     .transform((value) => value === "true"),
+  // Any OpenAI-compatible provider works. Leave the key empty to answer from order data only.
+  LLM_API_KEY: z.string().optional().default(""),
+  LLM_BASE_URL: z.url().default("https://api.openai.com/v1"),
+  LLM_MODEL: z.string().min(1).default("gpt-4o-mini"),
+  LLM_MAX_TOKENS: z.coerce.number().int().min(16).max(200).default(80),
+  SUPPORT_ASKS_PER_HOUR: z.coerce.number().int().min(1).max(100).default(20),
 });
 
 export type Config = z.infer<typeof configSchema>;

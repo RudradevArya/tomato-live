@@ -14,7 +14,7 @@ const actorsBody = z.object({
   restaurants: count,
   customers: count,
   near: locationSchema,
-  rider_capacity: z.number().int().min(1).max(10),
+  rider_capacity: z.number().int().min(1).max(10).default(2),
 });
 
 const actorsResponse = z.object({

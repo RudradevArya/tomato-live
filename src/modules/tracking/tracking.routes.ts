@@ -21,7 +21,10 @@ export function registerTrackingRoutes(app: FastifyInstance, db: Db, redis: Redi
         summary: "Watch this order's status, rider location, and ETA",
         security: needsToken,
         params: z.object({ id: z.uuid() }),
-        response: { ...errorResponses },
+        response: {
+          200: z.string().describe("A text/event-stream of snapshot and update events"),
+          ...errorResponses,
+        },
       },
     },
     async (request, reply) => {
