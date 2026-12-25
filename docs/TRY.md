@@ -138,6 +138,12 @@ curl -N -H "Authorization: Bearer CUSTOMER_TOKEN" \
 
 If `LLM_API_KEY` is empty, the answer comes from the order data only. To use a model, set `LLM_API_KEY`, and optionally `LLM_BASE_URL` and `LLM_MODEL`, in `.env`.
 
+## Bonus
+
+1. Rate limiting: call any protected route more than 600 times in a minute. You should get `RATE_LIMITED`. `POST /api/eval/actors` is not limited.
+2. Batching: create 1 rider with capacity 2. Place and ready two orders from the same restaurant with drops close together. The rider should see two offers. Accept one. Both orders should get that rider.
+3. Surge: create more ready orders than nearby riders. Dispatch then prefers a rider with more spare room, even if that rider is a bit farther away.
+
 ## Later
 
-Rate limiting, the load simulator, and deployment are not in this walkthrough yet.
+The load simulator and deployment are not in this walkthrough yet.

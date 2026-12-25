@@ -1,0 +1,1 @@
+ALTER TABLE "offers" ADD COLUMN "batch_id" uuid;
