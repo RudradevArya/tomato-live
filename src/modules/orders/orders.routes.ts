@@ -6,6 +6,7 @@ import type { Db } from "../../shared/db/client.ts";
 import { AppError, errorResponses } from "../../shared/errors.ts";
 import { locationSchema } from "../../shared/location.ts";
 import { ORDER_STATUSES } from "./orders.rules.ts";
+import type { DispatchQueue } from "../dispatch/dispatch.queue.ts";
 import { changeOrderStatus, createOrder, getOrder } from "./orders.service.ts";
 
 const itemSchema = z.object({
@@ -38,7 +39,7 @@ const orderSchema = z.object({
   cancelled_at: z.string().nullable(),
 });
 
-export function registerOrderRoutes(app: FastifyInstance, db: Db): void {
+export function registerOrderRoutes(app: FastifyInstance, db: Db, dispatch: DispatchQueue): void {
   const routes = app.withTypeProvider<ZodTypeProvider>();
 
   routes.post(
@@ -90,12 +91,16 @@ export function registerOrderRoutes(app: FastifyInstance, db: Db): void {
         response: { 200: orderSchema, ...errorResponses },
       },
     },
-    async (request) =>
-      changeOrderStatus(
+    async (request) => {
+      const order = await changeOrderStatus(
         db,
         { id: request.user.sub, role: request.user.role },
         request.params.id,
         request.body.status,
-      ),
+      );
+      // Matching runs in the worker. This request only queues the job.
+      if (order.status === "READY") await dispatch.enqueue(order.id);
+      return order;
+    },
   );
 }

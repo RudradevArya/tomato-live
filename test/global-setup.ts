@@ -1,3 +1,4 @@
+import { Redis } from "ioredis";
 import { Client } from "pg";
 import { migrateDb } from "../src/shared/db/client.ts";
 import { adminDatabaseUrl, testConfig, testDatabaseName } from "./helpers.ts";
@@ -10,4 +11,8 @@ export default async function setup(): Promise<void> {
   await client.query(`CREATE DATABASE ${testDatabaseName}`);
   await client.end();
   await migrateDb(testConfig.DATABASE_URL);
+
+  const redis = new Redis(testConfig.REDIS_URL);
+  await redis.flushdb();
+  redis.disconnect();
 }

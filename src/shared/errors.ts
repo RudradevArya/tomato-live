@@ -15,6 +15,9 @@ export const ERRORS = {
   INVALID_SIGNATURE: { status: 401, message: "The payment signature is missing or not valid" },
   AMOUNT_MISMATCH: { status: 409, message: "The paid amount does not match the order total" },
   PAYMENT_REQUIRED: { status: 409, message: "The order cannot be accepted until it is paid" },
+  OFFER_EXPIRED: { status: 409, message: "This offer has expired" },
+  OFFER_TAKEN: { status: 409, message: "This offer is no longer available" },
+  RIDER_FULL: { status: 409, message: "This rider is already at capacity" },
   INTERNAL: { status: 500, message: "Something went wrong" },
 } as const;
 

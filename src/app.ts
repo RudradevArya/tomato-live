@@ -10,6 +10,7 @@ import {
 import { Redis } from "ioredis";
 import { registerAuthRoutes } from "./modules/auth/auth.routes.ts";
 import { registerEvalRoutes } from "./modules/eval/eval.routes.ts";
+import { startDispatch } from "./modules/dispatch/dispatch.queue.ts";
 import { registerHealthRoutes } from "./modules/health/health.routes.ts";
 import { registerOrderRoutes } from "./modules/orders/orders.routes.ts";
 import { registerPaymentRoutes } from "./modules/payments/payments.routes.ts";
@@ -42,9 +43,11 @@ export async function buildApp(config: Config, options = { logger: true }): Prom
 
   const db = connectDb(config.DATABASE_URL);
   const redis = new Redis(config.REDIS_URL, { maxRetriesPerRequest: 1 });
+  const dispatch = startDispatch(db, redis, config.REDIS_URL);
   db.$client.on("error", (error) => app.log.error(error));
   redis.on("error", (error) => app.log.error(error));
   app.addHook("onClose", async () => {
+    await dispatch.close();
     redis.disconnect();
     await db.$client.end();
   });
@@ -63,10 +66,10 @@ export async function buildApp(config: Config, options = { logger: true }): Prom
 
   registerHealthRoutes(app, db, redis);
   registerAuthRoutes(app, db);
-  registerOrderRoutes(app, db);
+  registerOrderRoutes(app, db, dispatch);
   registerPaymentRoutes(app, db, config.WEBHOOK_SECRET);
-  registerRiderRoutes(app);
-  if (config.EVAL_MODE) registerEvalRoutes(app, db);
+  registerRiderRoutes(app, db, redis);
+  if (config.EVAL_MODE) registerEvalRoutes(app, db, redis);
 
   return app;
 }

@@ -5,6 +5,7 @@ import { orders, users, type OrderItem } from "../../shared/db/schema.ts";
 import { AppError } from "../../shared/errors.ts";
 import type { Location } from "../../shared/location.ts";
 import type { Role } from "../../shared/roles.ts";
+import { withdrawPendingOffers } from "../dispatch/dispatch.service.ts";
 import { canTransition, orderTotal, roleMaySet, type OrderStatus } from "./orders.rules.ts";
 
 type Actor = { id: string; role: Role };
@@ -102,9 +103,13 @@ export async function changeOrderStatus(db: Db, actor: Actor, orderId: string, s
     if (!canAct(actor, order, status)) throw new AppError("FORBIDDEN");
     if (!canTransition(order.status, status)) throw new AppError("ILLEGAL_TRANSITION");
     if (status === "ACCEPTED" && !order.paid) throw new AppError("PAYMENT_REQUIRED");
+    if ((status === "PICKED_UP" || status === "DELIVERED") && order.riderId !== actor.id && actor.role !== "admin") {
+      throw new AppError("FORBIDDEN");
+    }
     if ((status === "PICKED_UP" || status === "DELIVERED") && !order.riderId) {
       throw new AppError("ILLEGAL_TRANSITION", "This order has no rider yet");
     }
+    if (status === "CANCELLED") await withdrawPendingOffers(tx, orderId);
 
     const stamp = STATUS_TIME[status as keyof typeof STATUS_TIME];
     const [updated] = await tx
