@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Tomato Live runtime",
+    "locale": "en",
+    "output": "docs/architecture/runtime.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/RudradevArya/tomato-live",
+      "revision": "d44269c5978414ad4627bca2d0fa44a005a4ea8d"
+    }
+  },
+  "layout": { "mode": "auto" },
+  "components": [
+    {
+      "id": "clients",
+      "type": "external",
+      "label": "Clients",
+      "sublabel": "Customer, kitchen, rider",
+      "sources": [{ "path": "src/app.ts", "line": 71, "end_line": 78 }]
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "Fastify API",
+      "sublabel": "JWT routes and SSE",
+      "sources": [{ "path": "src/app.ts", "line": 31, "end_line": 50 }, { "path": "src/main.ts", "line": 5, "end_line": 13 }]
+    },
+    {
+      "id": "auth",
+      "type": "security",
+      "label": "JWT guard",
+      "sublabel": "Role and self checks",
+      "sources": [{ "path": "src/shared/auth.ts", "line": 21, "end_line": 35 }]
+    },
+    {
+      "id": "postgres",
+      "type": "database",
+      "label": "Postgres",
+      "sublabel": "users, orders, offers, payments",
+      "sources": [{ "path": "src/shared/db/schema.ts", "line": 20, "end_line": 31 }, { "path": "compose.yaml", "line": 19, "end_line": 21 }]
+    },
+    {
+      "id": "redis",
+      "type": "database",
+      "label": "Redis",
+      "sublabel": "GEO, last seen, pub/sub",
+      "sources": [{ "path": "src/modules/riders/locations.ts", "line": 4, "end_line": 18 }, { "path": "src/modules/tracking/tracking.service.ts", "line": 18, "end_line": 20 }]
+    },
+    {
+      "id": "queue",
+      "type": "messagebus",
+      "label": "Dispatch queue",
+      "sublabel": "BullMQ jobId = orderId",
+      "sources": [{ "path": "src/modules/dispatch/dispatch.queue.ts", "line": 23, "end_line": 35 }]
+    },
+    {
+      "id": "worker",
+      "type": "backend",
+      "label": "Dispatch worker",
+      "sublabel": "Offer nearest free rider",
+      "sources": [{ "path": "src/modules/dispatch/dispatch.queue.ts", "line": 46, "end_line": 54 }, { "path": "src/modules/dispatch/dispatch.service.ts", "line": 151, "end_line": 154 }]
+    },
+    {
+      "id": "webhook",
+      "type": "security",
+      "label": "Payment webhook",
+      "sublabel": "HMAC of raw body",
+      "sources": [{ "path": "src/modules/payments/payments.routes.ts", "line": 31, "end_line": 35 }]
+    },
+    {
+      "id": "sse",
+      "type": "backend",
+      "label": "Tracking stream",
+      "sublabel": "snapshot then updates",
+      "sources": [{ "path": "src/modules/tracking/tracking.routes.ts", "line": 33, "end_line": 47 }]
+    },
+    {
+      "id": "support",
+      "type": "backend",
+      "label": "Support ask",
+      "sublabel": "Live facts, optional LLM",
+      "sources": [{ "path": "src/modules/support/support.routes.ts", "line": 37, "end_line": 50 }]
+    },
+    {
+      "id": "llm",
+      "type": "external",
+      "label": "LLM API",
+      "sublabel": "OpenAI-compatible",
+      "sources": [{ "path": "src/modules/support/support.service.ts", "line": 103, "end_line": 110 }]
+    }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "Tomato Live process", "wraps": ["api", "auth", "queue", "worker", "webhook", "sse", "support"] }
+  ],
+  "connections": [
+    { "id": "call-api", "from": "clients", "to": "api", "label": "HTTPS JSON", "variant": "emphasis", "citations": [{ "path": "src/app.ts", "line": 71, "end_line": 77 }] },
+    { "id": "check-jwt", "from": "api", "to": "auth", "label": "Verify bearer", "variant": "security", "citations": [{ "path": "src/shared/auth.ts", "line": 22, "end_line": 28 }] },
+    { "id": "write-pg", "from": "api", "to": "postgres", "label": "Lock and write rows", "variant": "emphasis", "citations": [{ "path": "src/modules/orders/orders.service.ts", "line": 100, "end_line": 104 }] },
+    { "id": "ready-queue", "from": "api", "to": "queue", "label": "Enqueue READY", "variant": "dashed", "citations": [{ "path": "src/modules/orders/orders.routes.ts", "line": 103, "end_line": 104 }] },
+    { "id": "take-job", "from": "queue", "to": "worker", "label": "Offer job", "variant": "dashed", "citations": [{ "path": "src/modules/dispatch/dispatch.queue.ts", "line": 46, "end_line": 50 }] },
+    { "id": "geo-search", "from": "worker", "to": "redis", "label": "Nearby online riders", "citations": [{ "path": "src/modules/riders/locations.ts", "line": 36, "end_line": 48 }] },
+    { "id": "write-offer", "from": "worker", "to": "postgres", "label": "Insert pending offer", "citations": [{ "path": "src/modules/dispatch/dispatch.service.ts", "line": 56, "end_line": 60 }] },
+    { "id": "pay", "from": "clients", "to": "webhook", "label": "Signed payment", "variant": "security", "citations": [{ "path": "src/modules/payments/payments.routes.ts", "line": 31, "end_line": 35 }] },
+    { "id": "mark-paid", "from": "webhook", "to": "postgres", "label": "Mark paid once", "citations": [{ "path": "src/modules/payments/payments.service.ts", "line": 16, "end_line": 32 }] },
+    { "id": "open-sse", "from": "clients", "to": "sse", "label": "GET /track", "citations": [{ "path": "src/modules/tracking/tracking.routes.ts", "line": 16, "end_line": 18 }] },
+    { "id": "fanout", "from": "redis", "to": "sse", "label": "order channel", "variant": "dashed", "citations": [{ "path": "src/modules/tracking/tracking.routes.ts", "line": 43, "end_line": 47 }] },
+    { "id": "ask", "from": "clients", "to": "support", "label": "Ask about order", "citations": [{ "path": "src/modules/support/support.routes.ts", "line": 26, "end_line": 28 }] },
+    { "id": "facts", "from": "support", "to": "postgres", "label": "Load order facts", "citations": [{ "path": "src/modules/support/support.service.ts", "line": 32, "end_line": 34 }] },
+    { "id": "model", "from": "support", "to": "llm", "label": "Facts only if key set", "variant": "dashed", "citations": [{ "path": "src/modules/support/support.service.ts", "line": 103, "end_line": 105 }] }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "READY starts matching", "items": ["The status request only queues a job.", "The worker offers the nearest online rider with spare capacity."] },
+    { "dot": "amber", "title": "Accept is a locked write", "items": ["Offer, order, then rider rows are locked.", "A second accept, a late accept, or a full rider is rejected."] }
+  ]
+}

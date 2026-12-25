@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en" data-register="blueprint">
+<head>
+<title>READY queues a rider offer; the customer watches SSE</title>
+<link rel="stylesheet" href="kit.css" data-ve-kit>
+<style>
+  :root { --accent: #c2410c; }
+</style>
+</head>
+<body>
+<nav class="ve-toc" aria-label="Sections"><div>
+  <a href="#runtime">Runtime</a>
+  <a href="#lifecycle">Lifecycle</a>
+  <a href="#dispatch">Dispatch</a>
+  <a href="#eta">ETA</a>
+</div><span class="pos"></span></nav>
+<main>
+  <header>
+    <p class="eyebrow">Tomato Live</p>
+    <h1>READY queues a rider offer. The customer watches <b>SSE</b>.</h1>
+    <p class="lead">One Fastify process keeps orders in Postgres, rider pins in Redis, and matching on a BullMQ worker.</p>
+    <p class="meta">architecture · feat/architecture · commit d44269c</p>
+  </header>
+
+  <figure id="runtime">
+    <ve-flow label="Clients call the API. READY jobs go to the worker. Tracking reads Redis.">
+      <ve-node id="clients" at="1 1" sub="apps and graders">Clients</ve-node>
+      <ve-node id="api" at="2 1" sub="Fastify + JWT" key data-ref="api">API</ve-node>
+      <ve-node id="pg" at="3 1" shape="db" data-ref="postgres">Postgres</ve-node>
+      <ve-node id="queue" at="2 2" sub="jobId = orderId" data-ref="queue">Dispatch queue</ve-node>
+      <ve-node id="worker" at="3 2" sub="nearest free rider">Worker</ve-node>
+      <ve-node id="redis" at="4 2" shape="db" data-ref="redis">Redis</ve-node>
+      <ve-edge from="clients" to="api" label="HTTPS" hot/>
+      <ve-edge from="api" to="pg" label="lock rows" hot/>
+      <ve-edge from="api" to="queue" label="READY" async/>
+      <ve-edge from="queue" to="worker" label="offer job" async/>
+      <ve-edge from="worker" to="redis" label="GEO search"/>
+      <ve-edge from="worker" to="pg" label="write offer"/>
+    </ve-flow>
+    <figcaption><span class="fig-n"></span>The status request returns after the job is queued. Matching never runs inside that HTTP call.</figcaption>
+  </figure>
+
+  <section id="lifecycle">
+    <div class="sec-head"><p class="ve-label caps">Order</p><h2>Payment unlocks ACCEPTED; a rider unlocks pickup</h2></div>
+    <figure>
+      <ve-flow label="Order states from PLACED to DELIVERED, with cancel before pickup.">
+        <ve-node id="placed" at="1 1" sub="unpaid" key>PLACED</ve-node>
+        <ve-node id="accepted" at="2 1" sub="paid">ACCEPTED</ve-node>
+        <ve-node id="ready" at="3 1" sub="offer rider">READY</ve-node>
+        <ve-node id="picked" at="4 1" sub="on the road">PICKED_UP</ve-node>
+        <ve-node id="delivered" at="5 1" sub="done">DELIVERED</ve-node>
+        <ve-node id="cancelled" at="3 2" sub="offers withdrawn">CANCELLED</ve-node>
+        <ve-edge from="placed" to="accepted" label="paid"/>
+        <ve-edge from="accepted" to="ready" label="ready"/>
+        <ve-edge from="ready" to="picked" label="pickup" hot/>
+        <ve-edge from="picked" to="delivered" label="deliver"/>
+        <ve-edge from="ready" to="cancelled" label="cancel"/>
+      </ve-flow>
+      <figcaption><span class="fig-n"></span>Accepting an offer sets rider_id and leaves the order READY. Cancel is allowed through READY and withdraws the pending offer.</figcaption>
+    </figure>
+  </section>
+
+  <section id="dispatch">
+    <div class="sec-head"><p class="ve-label caps">Dispatch</p><h2>One pending offer, 30 seconds, then the next rider</h2></div>
+    <figure>
+      <ve-flow label="Worker searches Redis, writes one pending offer, rider accepts under row locks.">
+        <ve-node id="ready2" at="1 1">READY order</ve-node>
+        <ve-node id="search" at="2 1" sub="60 s last ping">Nearby riders</ve-node>
+        <ve-node id="offer" at="3 1" sub="expires in 30 s" key>Pending offer</ve-node>
+        <ve-node id="accept" at="4 1" sub="order then rider lock">Accept</ve-node>
+        <ve-node id="next" at="3 2" sub="skip riders already tried">Next rider</ve-node>
+        <ve-edge from="ready2" to="search" label="worker"/>
+        <ve-edge from="search" to="offer" label="capacity ok" hot/>
+        <ve-edge from="offer" to="accept" label="rider taps"/>
+        <ve-edge from="offer" to="next" label="timeout" async/>
+      </ve-flow>
+      <figcaption><span class="fig-n"></span>Postgres allows only one PENDING offer per order. Accept fails if the offer expired or the rider is full.</figcaption>
+    </figure>
+    <div class="cases">
+      <div class="case" data-st="ok"><span class="chip ok">accept</span><h3>Offer still open</h3><p>Locks succeed. rider_id is written. Status stays READY.</p></div>
+      <div class="case" data-st="warn"><span class="chip warn">late</span><h3>30 seconds passed</h3><p>Postgres now() is past expires_at. API returns OFFER_EXPIRED.</p></div>
+      <div class="case" data-st="risk"><span class="chip risk">full</span><h3>Capacity used</h3><p>Active orders plus this offer exceed capacity. API returns RIDER_FULL.</p></div>
+    </div>
+  </section>
+
+  <section id="eta">
+    <div class="sec-head"><p class="ve-label caps">Tracking</p><h2>ETA is prep plus road time until pickup</h2></div>
+    <figure>
+      <div class="frame">
+        <ve-bars unit="min" max="30" label="Example ETA pieces before pickup: 10 min prep, then two road legs.">
+          <ve-bar value="10" hot>prep</ve-bar>
+          <ve-bar value="8">kitchen</ve-bar>
+          <ve-bar value="12">drop</ve-bar>
+        </ve-bars>
+      </div>
+      <figcaption><span class="fig-n"></span>Road minutes use Haversine distance × 1.3, at 22 km/h. After pickup only the drop leg remains. The bars are an example, not a live order.</figcaption>
+    </figure>
+    <p>The customer opens <code>GET /api/orders/:id/track</code>. The first event is a snapshot. Later rider pings and status changes publish on <code>order:&lt;id&gt;</code> and arrive as <code>update</code> events.</p>
+  </section>
+
+  <section class="sources" aria-label="Sources">
+    <p class="ve-label caps">Sources</p>
+    <p><code>src/app.ts</code> · <code>src/modules/orders/orders.rules.ts</code> · <code>src/modules/dispatch/dispatch.service.ts</code> · <code>src/modules/tracking/eta.ts</code> · <code>src/modules/tracking/tracking.routes.ts</code></p>
+  </section>
+</main>
+</body>
+</html>

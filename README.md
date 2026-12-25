@@ -35,7 +35,7 @@ Bonus features:
 - Batching: two `READY` orders from the same restaurant, with drop points within 1.5 km, can be offered to one rider with room for both. Accepting one offer assigns both orders.
 - Surge: when ready orders outnumber nearby riders, dispatch searches farther and prefers the rider with more spare room.
 
-Step-by-step checks for each stage are in [docs/TRY.md](docs/TRY.md).
+Step-by-step checks for each stage are in [docs/TRY.md](docs/TRY.md). The system map is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 Stop it with `docker compose down`.
 

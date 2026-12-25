@@ -1,3 +1,9 @@
 node_modules/
 .env
 .DS_Store
+.ua/
+.archify/
+docs/architecture/*.finalize.json
+docs/architecture/*.finalize-summary.json
+docs/architecture/*.browser-check.json
+docs/architecture/*.delivery.json
