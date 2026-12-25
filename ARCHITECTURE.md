@@ -120,7 +120,7 @@ Delay reasons: `PAYMENT_PENDING`, `RESTAURANT_PREP_DELAY`, `NO_RIDER_AVAILABLE`,
 
 ## Design choices
 
-- **One process.** API, worker, and SSE share one Node process. That keeps the hackathon deploy to Compose: app, Postgres, Redis.
+- **One process.** API, worker, and SSE share one Node process. Local Compose runs app, Postgres, and Redis. Production adds Caddy for HTTPS.
 - **Queue outside the request.** Matching can retry, expire, and recover after restart without holding the restaurant's `READY` call.
 - **Locks plus a unique index.** Application locks stop double assignment. The pending-offer index is the database backstop.
 - **Redis for moving data.** GEO search and pub/sub fit pings every few seconds. Durable order state stays in Postgres.

@@ -39,6 +39,16 @@ Step-by-step checks for each stage are in [docs/TRY.md](docs/TRY.md). The system
 
 Stop it with `docker compose down`.
 
+## Deploy
+
+On a VPS, use the production Compose file. Caddy serves HTTPS. Postgres and Redis stay off the public ports.
+
+```sh
+docker compose -f compose.prod.yaml up -d --build --wait
+```
+
+The full steps are in [docs/DEPLOY.md](docs/DEPLOY.md).
+
 ## Work on it
 
 You need Node 26 and pnpm.
