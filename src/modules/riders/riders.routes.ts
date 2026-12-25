@@ -7,6 +7,7 @@ import { errorResponses } from "../../shared/errors.ts";
 import { locationSchema } from "../../shared/location.ts";
 import type { Db } from "../../shared/db/client.ts";
 import { acceptOffer, listPendingOffers } from "../dispatch/dispatch.service.ts";
+import { publishOrderTracking, publishRiderTracking } from "../tracking/tracking.service.ts";
 import { saveRiderLocation } from "./locations.ts";
 
 const offersSchema = z.object({
@@ -46,7 +47,11 @@ export function registerRiderRoutes(app: FastifyInstance, db: Db, redis: Redis):
         },
       },
     },
-    async (request) => acceptOffer(db, request.params.id, request.params.offerId),
+    async (request) => {
+      const accepted = await acceptOffer(db, request.params.id, request.params.offerId);
+      await publishOrderTracking(db, redis, accepted.order_id);
+      return accepted;
+    },
   );
 
   routes.post(
@@ -64,6 +69,7 @@ export function registerRiderRoutes(app: FastifyInstance, db: Db, redis: Redis):
     },
     async (request) => {
       await saveRiderLocation(redis, request.params.id, request.body);
+      await publishRiderTracking(db, redis, request.params.id);
       return { id: request.params.id, ...request.body };
     },
   );

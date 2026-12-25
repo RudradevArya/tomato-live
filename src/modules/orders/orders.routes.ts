@@ -8,6 +8,8 @@ import { locationSchema } from "../../shared/location.ts";
 import { ORDER_STATUSES } from "./orders.rules.ts";
 import type { DispatchQueue } from "../dispatch/dispatch.queue.ts";
 import { changeOrderStatus, createOrder, getOrder } from "./orders.service.ts";
+import type { Redis } from "ioredis";
+import { publishOrderTracking } from "../tracking/tracking.service.ts";
 
 const itemSchema = z.object({
   name: z.string().min(1).max(200),
@@ -39,7 +41,7 @@ const orderSchema = z.object({
   cancelled_at: z.string().nullable(),
 });
 
-export function registerOrderRoutes(app: FastifyInstance, db: Db, dispatch: DispatchQueue): void {
+export function registerOrderRoutes(app: FastifyInstance, db: Db, dispatch: DispatchQueue, redis: Redis): void {
   const routes = app.withTypeProvider<ZodTypeProvider>();
 
   routes.post(
@@ -100,6 +102,7 @@ export function registerOrderRoutes(app: FastifyInstance, db: Db, dispatch: Disp
       );
       // Matching runs in the worker. This request only queues the job.
       if (order.status === "READY") await dispatch.enqueue(order.id);
+      await publishOrderTracking(db, redis, order.id);
       return order;
     },
   );

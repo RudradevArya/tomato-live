@@ -15,6 +15,7 @@ import { registerHealthRoutes } from "./modules/health/health.routes.ts";
 import { registerOrderRoutes } from "./modules/orders/orders.routes.ts";
 import { registerPaymentRoutes } from "./modules/payments/payments.routes.ts";
 import { registerRiderRoutes } from "./modules/riders/riders.routes.ts";
+import { registerTrackingRoutes } from "./modules/tracking/tracking.routes.ts";
 import type { Config } from "./shared/config.ts";
 import { connectDb } from "./shared/db/client.ts";
 import { registerErrorHandling } from "./shared/errors.ts";
@@ -43,7 +44,7 @@ export async function buildApp(config: Config, options = { logger: true }): Prom
 
   const db = connectDb(config.DATABASE_URL);
   const redis = new Redis(config.REDIS_URL, { maxRetriesPerRequest: 1 });
-  const dispatch = startDispatch(db, redis, config.REDIS_URL);
+  const dispatch = await startDispatch(db, redis, config.REDIS_URL);
   db.$client.on("error", (error) => app.log.error(error));
   redis.on("error", (error) => app.log.error(error));
   app.addHook("onClose", async () => {
@@ -66,9 +67,10 @@ export async function buildApp(config: Config, options = { logger: true }): Prom
 
   registerHealthRoutes(app, db, redis);
   registerAuthRoutes(app, db);
-  registerOrderRoutes(app, db, dispatch);
+  registerOrderRoutes(app, db, dispatch, redis);
   registerPaymentRoutes(app, db, config.WEBHOOK_SECRET);
   registerRiderRoutes(app, db, redis);
+  registerTrackingRoutes(app, db, redis, config.REDIS_URL);
   if (config.EVAL_MODE) registerEvalRoutes(app, db, redis);
 
   return app;
