@@ -16,6 +16,8 @@ const configSchema = z.object({
   LLM_MODEL: z.string().min(1).default("gpt-4o-mini"),
   LLM_MAX_TOKENS: z.coerce.number().int().min(16).max(200).default(80),
   SUPPORT_ASKS_PER_HOUR: z.coerce.number().int().min(1).max(100).default(20),
+  // High enough that 100 riders pinging every 5 seconds do not get blocked.
+  RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(600),
 });
 
 export type Config = z.infer<typeof configSchema>;
