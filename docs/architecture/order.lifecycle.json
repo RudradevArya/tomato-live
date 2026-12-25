@@ -1,0 +1,36 @@
+{
+  "schema_version": 3,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "Tomato Live order lifecycle",
+    "locale": "en",
+    "output": "docs/architecture/order-lifecycle.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/RudradevArya/tomato-live",
+      "revision": "d44269c5978414ad4627bca2d0fa44a005a4ea8d"
+    }
+  },
+  "mainPath": ["placed", "accepted", "ready", "picked_up", "delivered"],
+  "states": [
+    { "id": "placed", "type": "start", "label": "PLACED", "sublabel": "awaiting payment", "sources": [{ "path": "src/modules/orders/orders.rules.ts", "line": 4, "end_line": 16 }] },
+    { "id": "accepted", "type": "active", "label": "ACCEPTED", "sublabel": "kitchen cooking", "sources": [{ "path": "src/modules/orders/orders.service.ts", "line": 105, "end_line": 105 }] },
+    { "id": "ready", "type": "waiting", "label": "READY", "sublabel": "dispatch offers rider", "sources": [{ "path": "src/modules/orders/orders.routes.ts", "line": 103, "end_line": 104 }] },
+    { "id": "picked_up", "type": "active", "label": "PICKED_UP", "sublabel": "rider carrying food", "sources": [{ "path": "src/modules/orders/orders.rules.ts", "line": 17, "end_line": 18 }] },
+    { "id": "delivered", "type": "success", "label": "DELIVERED", "sublabel": "terminal", "sources": [{ "path": "src/modules/orders/orders.rules.ts", "line": 18, "end_line": 19 }] },
+    { "id": "cancelled", "type": "failure", "label": "CANCELLED", "sublabel": "offers withdrawn", "sources": [{ "path": "src/modules/orders/orders.service.ts", "line": 112, "end_line": 112 }] }
+  ],
+  "transitions": [
+    { "id": "place-accept", "from": "placed", "to": "accepted", "label": "paid, kitchen accepts", "variant": "emphasis", "citations": [{ "path": "src/modules/orders/orders.service.ts", "line": 104, "end_line": 105 }] },
+    { "id": "accept-ready", "from": "accepted", "to": "ready", "label": "kitchen marks ready", "variant": "emphasis", "citations": [{ "path": "src/modules/orders/orders.rules.ts", "line": 16, "end_line": 16 }] },
+    { "id": "ready-pickup", "from": "ready", "to": "picked_up", "label": "assigned rider picks up", "variant": "emphasis", "citations": [{ "path": "src/modules/orders/orders.service.ts", "line": 106, "end_line": 110 }] },
+    { "id": "pickup-deliver", "from": "picked_up", "to": "delivered", "label": "assigned rider delivers", "variant": "emphasis", "citations": [{ "path": "src/modules/orders/orders.rules.ts", "line": 18, "end_line": 18 }] },
+    { "id": "place-cancel", "from": "placed", "to": "cancelled", "label": "cancel", "variant": "security", "citations": [{ "path": "src/modules/orders/orders.rules.ts", "line": 15, "end_line": 15 }] },
+    { "id": "accept-cancel", "from": "accepted", "to": "cancelled", "label": "cancel", "variant": "security", "citations": [{ "path": "src/modules/orders/orders.rules.ts", "line": 16, "end_line": 16 }] },
+    { "id": "ready-cancel", "from": "ready", "to": "cancelled", "label": "cancel before pickup", "variant": "security", "citations": [{ "path": "src/modules/orders/orders.rules.ts", "line": 17, "end_line": 17 }] }
+  ],
+  "cards": [
+    { "dot": "amber", "title": "Payment gate", "items": ["ACCEPTED fails with PAYMENT_REQUIRED until the webhook marks the order paid."] },
+    { "dot": "cyan", "title": "Rider gate", "items": ["PICKED_UP needs an assigned rider.", "Accepting an offer writes rider_id and leaves status READY."] }
+  ]
+}

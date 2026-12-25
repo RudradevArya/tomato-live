@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "diagram_type": "erd",
+  "meta": {
+    "title": "Tomato Live tables",
+    "locale": "en",
+    "output": "docs/architecture/schema.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/RudradevArya/tomato-live",
+      "revision": "d44269c5978414ad4627bca2d0fa44a005a4ea8d"
+    }
+  },
+  "layout": { "mode": "grid", "gapY": 38, "gapX": 72 },
+  "entities": [
+    {
+      "id": "users",
+      "label": "users",
+      "tag": "accounts",
+      "row": 0,
+      "col": 0,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "role", "type": "role" },
+        { "name": "email", "type": "text", "key": "uk" },
+        { "name": "password_hash", "type": "text" },
+        { "name": "lat", "type": "double precision" },
+        { "name": "lng", "type": "double precision" },
+        { "name": "capacity", "type": "integer" },
+        { "name": "created_at", "type": "timestamptz" }
+      ],
+      "sources": [{ "path": "drizzle/0000_users.sql", "line": 2, "end_line": 12 }]
+    },
+    {
+      "id": "orders",
+      "label": "orders",
+      "tag": "checkout",
+      "row": 0,
+      "col": 1,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "customer_id", "type": "uuid", "key": "fk", "references": "users.id" },
+        { "name": "restaurant_id", "type": "uuid", "key": "fk", "references": "users.id" },
+        { "name": "rider_id", "type": "uuid", "key": "fk", "references": "users.id" },
+        { "name": "status", "type": "order_status" },
+        { "name": "total_paise", "type": "integer" },
+        { "name": "items", "type": "jsonb" },
+        { "name": "drop_lat", "type": "double precision" },
+        { "name": "drop_lng", "type": "double precision" },
+        { "name": "paid", "type": "boolean" },
+        { "name": "idempotency_key", "type": "text" },
+        { "name": "request_hash", "type": "text" },
+        { "name": "placed_at", "type": "timestamptz" },
+        { "name": "accepted_at", "type": "timestamptz" },
+        { "name": "ready_at", "type": "timestamptz" },
+        { "name": "picked_up_at", "type": "timestamptz" },
+        { "name": "delivered_at", "type": "timestamptz" },
+        { "name": "cancelled_at", "type": "timestamptz" },
+        { "name": "paid_at", "type": "timestamptz" }
+      ],
+      "sources": [{ "path": "drizzle/0001_orders.sql", "line": 2, "end_line": 22 }, { "path": "drizzle/0002_payments.sql", "line": 8, "end_line": 8 }]
+    },
+    {
+      "id": "offers",
+      "label": "offers",
+      "tag": "dispatch",
+      "row": 1,
+      "col": 0,
+      "attributes": [
+        { "name": "id", "type": "uuid", "key": "pk" },
+        { "name": "order_id", "type": "uuid", "key": "fk", "references": "orders.id" },
+        { "name": "rider_id", "type": "uuid", "key": "fk", "references": "users.id" },
+        { "name": "status", "type": "offer_status" },
+        { "name": "expires_at", "type": "timestamptz" },
+        { "name": "batch_id", "type": "uuid" },
+        { "name": "created_at", "type": "timestamptz" }
+      ],
+      "sources": [{ "path": "drizzle/0003_offers.sql", "line": 2, "end_line": 13 }, { "path": "drizzle/0004_offer_batch.sql", "line": 1, "end_line": 1 }]
+    },
+    {
+      "id": "payment_events",
+      "label": "payment_events",
+      "tag": "payments",
+      "row": 1,
+      "col": 1,
+      "attributes": [
+        { "name": "id", "type": "text", "key": "pk" },
+        { "name": "order_id", "type": "uuid", "key": "fk", "references": "orders.id" },
+        { "name": "amount_paise", "type": "integer" },
+        { "name": "received_at", "type": "timestamptz" }
+      ],
+      "sources": [{ "path": "drizzle/0002_payments.sql", "line": 1, "end_line": 9 }]
+    }
+  ],
+  "relationships": [
+    { "id": "order_customer", "from": "orders", "to": "users", "label": "placed by", "fromCardinality": "many", "toCardinality": "one" },
+    { "id": "order_restaurant", "from": "orders", "to": "users", "label": "cooked by", "fromCardinality": "many", "toCardinality": "one" },
+    { "id": "order_rider", "from": "orders", "to": "users", "label": "carried by", "fromCardinality": "many", "toCardinality": "one", "fromOptional": true },
+    { "id": "offer_order", "from": "offers", "to": "orders", "label": "offered for", "fromCardinality": "many", "toCardinality": "one" },
+    { "id": "offer_rider", "from": "offers", "to": "users", "label": "sent to", "fromCardinality": "many", "toCardinality": "one" },
+    { "id": "payment_order", "from": "payment_events", "to": "orders", "label": "pays", "fromCardinality": "many", "toCardinality": "one" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "One pending offer", "items": ["offers_one_pending_per_order allows only one PENDING row per order."] },
+    { "dot": "amber", "title": "Idempotent place", "items": ["orders is unique on customer_id plus idempotency_key."] }
+  ]
+}

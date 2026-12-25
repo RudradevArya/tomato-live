@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "READY to live tracking",
+    "locale": "en",
+    "output": "docs/architecture/dispatch-sequence.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/RudradevArya/tomato-live",
+      "revision": "d44269c5978414ad4627bca2d0fa44a005a4ea8d"
+    }
+  },
+  "participants": [
+    { "id": "kitchen", "type": "external", "label": "Restaurant", "sublabel": "marks READY", "sources": [{ "path": "src/modules/orders/orders.routes.ts", "line": 97, "end_line": 104 }] },
+    { "id": "api", "type": "backend", "label": "API", "sublabel": "queues job", "sources": [{ "path": "src/modules/orders/orders.routes.ts", "line": 103, "end_line": 106 }] },
+    { "id": "queue", "type": "messagebus", "label": "BullMQ", "sublabel": "dispatch queue", "sources": [{ "path": "src/modules/dispatch/dispatch.queue.ts", "line": 23, "end_line": 35 }] },
+    { "id": "worker", "type": "backend", "label": "Worker", "sublabel": "creates offer", "sources": [{ "path": "src/modules/dispatch/dispatch.queue.ts", "line": 46, "end_line": 52 }] },
+    { "id": "rider", "type": "external", "label": "Rider", "sublabel": "polls and accepts", "sources": [{ "path": "src/modules/riders/riders.routes.ts", "line": 21, "end_line": 34 }] },
+    { "id": "redis", "type": "database", "label": "Redis", "sublabel": "GEO and pub/sub", "sources": [{ "path": "src/modules/riders/locations.ts", "line": 8, "end_line": 18 }] },
+    { "id": "customer", "type": "external", "label": "Customer", "sublabel": "SSE track", "sources": [{ "path": "src/modules/tracking/tracking.routes.ts", "line": 16, "end_line": 18 }] }
+  ],
+  "messages": [
+    { "id": "ready", "from": "kitchen", "to": "api", "y": 180, "label": "POST status READY", "variant": "emphasis" },
+    { "id": "enqueue", "from": "api", "to": "queue", "y": 220, "label": "enqueue orderId", "variant": "dashed" },
+    { "id": "ready-ok", "from": "api", "to": "kitchen", "y": 260, "label": "200 READY", "variant": "return" },
+    { "id": "job", "from": "queue", "to": "worker", "y": 300, "label": "offer job", "variant": "dashed" },
+    { "id": "nearby", "from": "worker", "to": "redis", "y": 340, "label": "GEO search 20 km", "variant": "default" },
+    { "id": "riders", "from": "redis", "to": "worker", "y": 380, "label": "online riders", "variant": "return" },
+    { "id": "poll", "from": "rider", "to": "api", "y": 420, "label": "GET offers", "variant": "default" },
+    { "id": "accept", "from": "rider", "to": "api", "y": 460, "label": "POST accept", "variant": "emphasis" },
+    { "id": "ping", "from": "rider", "to": "api", "y": 500, "label": "POST location", "variant": "default" },
+    { "id": "save", "from": "api", "to": "redis", "y": 540, "label": "GEOADD + publish", "variant": "dashed" },
+    { "id": "watch", "from": "customer", "to": "api", "y": 580, "label": "GET /track", "variant": "emphasis" },
+    { "id": "update", "from": "api", "to": "customer", "y": 620, "label": "SSE update + ETA", "variant": "return" }
+  ],
+  "cards": [
+    { "dot": "amber", "title": "Offer window", "items": ["A pending offer lasts 30 seconds.", "If nobody accepts, the worker tries the next nearby rider."] }
+  ]
+}
