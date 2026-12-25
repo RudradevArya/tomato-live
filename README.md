@@ -28,7 +28,7 @@ When an order becomes `READY`, a background job offers it to the nearest free ri
 
 The customer watches `GET /api/orders/:id/track`. It streams the status, rider location, and ETA.
 
-The customer can ask `POST /api/support/ask` with `{ "question", "order_id" }`. The answer uses live order data. Set `LLM_API_KEY` in `.env` to use any OpenAI-compatible model. Leave it empty to answer from the database only.
+The customer can ask `POST /api/support/ask` with `{ "question", "order_id" }`. The answer uses live order data. Set `LLM_API_KEY` in `.env` to use any OpenAI-compatible model. Leave it empty to answer from the database only. After changing `.env`, recreate the app with `docker compose up -d --force-recreate app`.
 
 Bonus features:
 - Rate limiting is on for every route except `/health`, `/docs`, `/api/eval/actors`, and the payment webhook. The default is 600 requests a minute per user.
@@ -53,3 +53,11 @@ pnpm dev
 `pnpm dev` uses port 3000, so stop the packaged app first with `docker compose stop app`.
 
 Run the checks with `pnpm test` and `pnpm typecheck`.
+
+With the app running and `EVAL_MODE=true`, run the load simulator:
+
+```sh
+pnpm simulate
+```
+
+It creates 100 riders and 200 orders, moves the riders, and checks that no order gets two riders and no rider goes over capacity. Smaller runs: `SIM_RIDERS=8 SIM_ORDERS=16 SIM_SECONDS=30 pnpm simulate`.
