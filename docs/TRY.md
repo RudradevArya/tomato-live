@@ -136,7 +136,7 @@ curl -N -H "Authorization: Bearer CUSTOMER_TOKEN" \
 4. Ask about a made-up order id such as `11111111-1111-4111-8111-111111111111`. The answer should say it does not have that order, and `status` should be `null`.
 5. Another customer asking about the first customer's order should get `NOT_FOUND`.
 
-If `LLM_API_KEY` is empty, the answer comes from the order data only. To use a model, set `LLM_API_KEY`, and optionally `LLM_BASE_URL` and `LLM_MODEL`, in `.env`.
+If `LLM_API_KEY` is empty, the answer comes from the order data only. To use a model, put `LLM_API_KEY` in `.env`, keep `LLM_BASE_URL=https://api.openai.com/v1` and `LLM_MODEL=gpt-4o-mini`, then run `docker compose up -d --force-recreate app`. Ask the same question again. The `answer` field should still match the live `status` and ETA.
 
 ## Bonus
 
@@ -144,6 +144,13 @@ If `LLM_API_KEY` is empty, the answer comes from the order data only. To use a m
 2. Batching: create 1 rider with capacity 2. Place and ready two orders from the same restaurant with drops close together. The rider should see two offers. Accept one. Both orders should get that rider.
 3. Surge: create more ready orders than nearby riders. Dispatch then prefers a rider with more spare room, even if that rider is a bit farther away.
 
+## G2. Load simulator
+
+1. Keep the app running with `EVAL_MODE=true`.
+2. In the project folder: `pnpm simulate`
+3. The JSON at the end should show `delivered` equal to `orders`, `double_assignments` 0, and `capacity_overflows` 0.
+4. For a short run: `SIM_RIDERS=8 SIM_ORDERS=16 SIM_SECONDS=30 pnpm simulate`
+
 ## Later
 
-The load simulator and deployment are not in this walkthrough yet.
+Deployment is not in this walkthrough yet.

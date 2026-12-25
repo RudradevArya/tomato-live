@@ -10,7 +10,8 @@
     "dev": "node --watch --env-file=.env src/main.ts",
     "start": "node src/main.ts",
     "test": "vitest run",
-    "typecheck": "tsc"
+    "typecheck": "tsc",
+    "simulate": "node --env-file=.env scripts/simulate.ts"
   },
   "dependencies": {
     "@fastify/jwt": "^10.2.10",
