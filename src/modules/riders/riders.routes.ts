@@ -6,7 +6,8 @@ import { needsToken, requireRole, requireSelfOrAdmin } from "../../shared/auth.t
 import { errorResponses } from "../../shared/errors.ts";
 import { locationSchema } from "../../shared/location.ts";
 import type { Db } from "../../shared/db/client.ts";
-import { acceptOffer, listPendingOffers } from "../dispatch/dispatch.service.ts";
+import type { DispatchQueue } from "../dispatch/dispatch.queue.ts";
+import { acceptOffer, listPendingOffers, rejectOffer } from "../dispatch/dispatch.service.ts";
 import { publishOrderTracking, publishRiderTracking } from "../tracking/tracking.service.ts";
 import { saveRiderLocation } from "./locations.ts";
 
@@ -14,7 +15,7 @@ const offersSchema = z.object({
   offers: z.array(z.object({ offer_id: z.string(), order_id: z.string() })),
 });
 
-export function registerRiderRoutes(app: FastifyInstance, db: Db, redis: Redis): void {
+export function registerRiderRoutes(app: FastifyInstance, db: Db, redis: Redis, dispatch: DispatchQueue): void {
   const routes = app.withTypeProvider<ZodTypeProvider>();
 
   routes.get(
@@ -51,6 +52,25 @@ export function registerRiderRoutes(app: FastifyInstance, db: Db, redis: Redis):
       const accepted = await acceptOffer(db, request.params.id, request.params.offerId);
       await publishOrderTracking(db, redis, accepted.order_id);
       return accepted;
+    },
+  );
+
+  routes.post(
+    "/api/riders/:id/offers/:offerId/reject",
+    {
+      preHandler: [requireRole("rider", "admin"), requireSelfOrAdmin],
+      schema: {
+        tags: ["riders"],
+        summary: "Reject a pending offer",
+        security: needsToken,
+        params: z.object({ id: z.uuid(), offerId: z.uuid() }),
+        response: { 200: z.object({ order_id: z.string() }), ...errorResponses },
+      },
+    },
+    async (request) => {
+      const rejected = await rejectOffer(db, request.params.id, request.params.offerId);
+      await dispatch.enqueue(rejected.order_id);
+      return rejected;
     },
   );
 

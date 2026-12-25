@@ -161,6 +161,31 @@ test("a restaurant cannot accept an unpaid order", async () => {
   expect(accepted.json().error.code).toBe("PAYMENT_REQUIRED");
 });
 
+test("five parallel requests with the same key create one order", async () => {
+  const people = await actors();
+  const customer = people.customers[0]!;
+  const restaurant = people.restaurants[0]!;
+  const responses = await Promise.all(
+    Array.from({ length: 5 }, () => place(customer.token, restaurant.id, "parallel-key")),
+  );
+  const ids = new Set(responses.map((response) => response.json().id));
+
+  expect(ids.size).toBe(1);
+  expect(responses.every((response) => response.statusCode === 200 || response.statusCode === 201)).toBe(true);
+});
+
+test("a missing idempotency key is rejected", async () => {
+  const people = await actors();
+  const response = await app.inject({
+    method: "POST",
+    url: "/api/orders",
+    headers: auth(people.customers[0]!.token),
+    payload: { restaurant_id: people.restaurants[0]!.id, items },
+  });
+
+  expect(response.statusCode).toBe(400);
+});
+
 test("pickup is rejected until a rider is assigned", async () => {
   const people = await actors();
   const customer = people.customers[0]!;

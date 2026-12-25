@@ -134,6 +134,16 @@ export async function acceptOffer(db: Db, riderId: string, offerId: string) {
   });
 }
 
+export async function rejectOffer(db: Db, riderId: string, offerId: string): Promise<{ order_id: string }> {
+  return db.transaction(async (tx) => {
+    const [offer] = await tx.select().from(offers).where(eq(offers.id, offerId)).for("update");
+    if (!offer || offer.riderId !== riderId) throw new AppError("NOT_FOUND");
+    if (offer.status !== "PENDING") throw new AppError("OFFER_TAKEN");
+    await tx.update(offers).set({ status: "WITHDRAWN" }).where(eq(offers.id, offerId));
+    return { order_id: offer.orderId };
+  });
+}
+
 export async function withdrawPendingOffers(tx: Tx, orderId: string): Promise<void> {
   await tx
     .update(offers)
