@@ -81,6 +81,8 @@ export const offers = pgTable(
       .references(() => users.id),
     status: offerStatusEnum().notNull().default("PENDING"),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    // Two offers with the same batch id are one route for one rider.
+    batchId: uuid("batch_id"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [

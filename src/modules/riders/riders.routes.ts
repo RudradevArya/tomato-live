@@ -50,7 +50,7 @@ export function registerRiderRoutes(app: FastifyInstance, db: Db, redis: Redis, 
     },
     async (request) => {
       const accepted = await acceptOffer(db, request.params.id, request.params.offerId);
-      await publishOrderTracking(db, redis, accepted.order_id);
+      await publishRiderTracking(db, redis, request.params.id);
       return accepted;
     },
   );

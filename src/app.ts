@@ -20,6 +20,7 @@ import { registerTrackingRoutes } from "./modules/tracking/tracking.routes.ts";
 import type { Config } from "./shared/config.ts";
 import { connectDb } from "./shared/db/client.ts";
 import { registerErrorHandling } from "./shared/errors.ts";
+import { registerRateLimit } from "./shared/rate-limit.ts";
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -45,6 +46,7 @@ export async function buildApp(config: Config, options = { logger: true }): Prom
 
   const db = connectDb(config.DATABASE_URL);
   const redis = new Redis(config.REDIS_URL, { maxRetriesPerRequest: 1 });
+  registerRateLimit(app, redis, config.RATE_LIMIT_PER_MINUTE);
   const dispatch = await startDispatch(db, redis, config.REDIS_URL);
   db.$client.on("error", (error) => app.log.error(error));
   redis.on("error", (error) => app.log.error(error));
