@@ -28,6 +28,8 @@ When an order becomes `READY`, a background job offers it to the nearest free ri
 
 The customer watches `GET /api/orders/:id/track`. It streams the status, rider location, and ETA.
 
+Step-by-step checks for each stage are in [docs/TRY.md](docs/TRY.md).
+
 Stop it with `docker compose down`.
 
 ## Work on it
